@@ -13,11 +13,51 @@ peerDependencyRules:
   allowedVersions:
     'html-validate>vitest': '5'
 
-# Two moderate advisories of the build's tools that no version in their ranges fixes:
-# fantasticon and svg-sprite pin glob 7 and 10, and with them minimatch 3 and 9. Neither is
-# reachable from what a set controls: the build passes its own patterns over the folders of
-# the repository, and passes no AbortSignal. Remove an entry when its tool takes a fixed glob.
+# Advisories of the build's tools that no version in their ranges fixes, and that nothing a set
+# controls reaches. `pnpm check:pnpm` audits what a consumer installs, so an override here would
+# hide them without fixing them. Remove an entry when its tool takes a fixed version.
 auditConfig:
   ignoreGhsas:
+    # glob and minimatch: fantasticon pins glob 13, svg-sprite and svgicons2svgfont glob 10 and
+    # 11, node-gyp glob 10, and with them minimatch 3 to 10. The build reaches glob through
+    # fantasticon alone, which passes its own pattern over a folder that the build writes, with
+    # no `ignore` option and no AbortSignal, and calls no `escape`. The others call glob from
+    # their command lines, which the build does not run, or while node-gyp installs.
     - GHSA-g3hv-75wg-m249 # minimatch <11.0.1: denial of service through a crafted pattern
+    - GHSA-c859-jr93-m5j4 # minimatch 7.4.0 to 11.0.7: escape() output matches other paths
     - GHSA-3g3m-2fjr-6pw4 # glob 9 to 14.0.1: a search goes on after its AbortSignal fires
+    - GHSA-c6wh-w8c3-cv3g # glob <=14.0.5: an absolute ignore pattern is skipped under braces
+    - GHSA-qxr8-q827-836c # glob 13.0.5 to 14.0.5: ignore patterns have no brace expansion limit
+    # css-what: SVGO 4 pins css-select 6, and svg-sprite SVGO 3, with css-what 7 and 6; 8.1 fixes
+    # them. SVGO parses the selectors of a <style> of a file of source/, which the team of the
+    # set writes: a crafted selector can stop its own build, and the output keeps no selector.
+    - GHSA-2xp8-p559-r942 # css-what <8.1.0: deeply nested selectors overflow the parser
+    - GHSA-4x64-245j-54h4 # css-what <8.1.0: raw delimiters in selectors are emitted again
+    - GHSA-9j36-46c5-8qff # css-what <8.1.0: serializing deeply nested selectors overflows
+    # tar: ttf2woff2, of the builder and of fantasticon, pins node-gyp 11, which pins tar 7; tar 8
+    # fixes them. The build calls no tar. The install script of ttf2woff2 runs node-gyp to compile
+    # its addon, where the package manager runs scripts; otherwise ttf2woff2 uses its WASM build.
+    # node-gyp extracts only the headers of Node.js, from nodejs.org over HTTPS, and checks them
+    # against the SHASUMS256.txt of the release.
+    - GHSA-25mm-r35j-6hgm # tar 7.5.22 to 7: UnpackSync never completes after a failing entry
+    - GHSA-343g-5v7x-x325 # tar <8.0.0: an uncapped linkpath exhausts memory
+    - GHSA-3wwj-8j6r-q339 # tar 7.5.5 to 7: chained symlinks resolve outside the directory
+    - GHSA-4pf9-5fpx-xmr6 # tar 7.5.5 to 7: a symlink chain escapes the directory
+    - GHSA-5qxq-cgm8-6j7r # tar <8.0.0: a deep symlink linkpath exhausts the heap
+    - GHSA-6wwr-g865-f46r # tar 7.5.22 to 7: a nested symlink target escapes the directory
+    - GHSA-72fp-85cc-g945 # tar 7.5.22 to 7: a zstd header crashes a Node.js without zstd
+    - GHSA-7c32-79xj-j3jp # tar <8.0.2: path reservations exhaust memory or CPU
+    - GHSA-9239-v992-p74f # tar <8.0.0: unbounded memory despite maxDecompressionRatio
+    - GHSA-98v3-7xjr-fg83 # tar 7.5.22 to 7: a linkpath relative to its own path deadlocks
+    - GHSA-9hmx-4f52-v64x # tar <8.0.0: decompression is buffered without backpressure
+    - GHSA-ffhw-4r4q-5cwv # tar <8.0.0: a global PAX header injects a linkpath
+    - GHSA-gvrf-jx37-rjv5 # tar <8.0.0: '..' after a symlink creates links outside
+    - GHSA-hqgx-p3r3-2cfg # tar <8.0.0: a backslash separator escapes the directory
+    - GHSA-jmj2-9c5q-vw73 # tar 7.5.5 to 7: entry paths ending in '/.' escape the directory
+    - GHSA-mhqm-9wj8-w7r4 # tar <8.0.0: a nested symlink and '..' escape the directory
+    - GHSA-mpg7-vg3p-wc3m # tar <8.0.0: a newline in a PAX record forges entry attributes
+    - GHSA-p96f-8xj2-g85p # tar 7: a pending PAX size smuggles a file body
+    - GHSA-qv2w-fc3h-pm27 # tar <8.0.0: PAX size applied to meta entries differs in framing
+    - GHSA-rgjp-p5j7-w36x # tar 7.5.0 to 7: PAX headers split by newline forge fields
+    - GHSA-wpwg-r92p-fjjh # tar <8.0.0: NUL bytes in names give other names and crashes
+    - GHSA-xm6h-2993-3ch9 # tar <8.0.0: symlink linkpath depth exhausts memory
