@@ -64,7 +64,7 @@
     "ttf2woff2": "^8.0.1"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "publint": "^0.3.25",
     "vitest": "^5.1.2"
   }
